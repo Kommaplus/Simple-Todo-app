@@ -1,57 +1,49 @@
 Name:           harbour-todoapp
 Version:        0.2
-Release:        1
+Release:        2
 BuildArch:      noarch
 Summary:        Simple todo app for Sailfish OS
 License:        MIT
 URL:            https://github.com/Kommaplus/Simple-Todo-app
-Source0:        harbour-todoapp-0.2.tar.gz
+Source0:        %{name}-%{version}.tar.bz2
+Requires:       sailfishsilica-qt5 >= 0.10.9
+Requires:       libsailfishapp-launcher
+BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
+BuildRequires:  pkgconfig(Qt5Core)
+BuildRequires:  pkgconfig(Qt5Qml)
+BuildRequires:  pkgconfig(Qt5Quick)
+BuildRequires:  desktop-file-utils
 
 %description
 A simple and friendly todo app for Sailfish OS, built with pure QML and
 Sailfish Silica. Keeps lists of todos with deadlines in a local database.
+Can build a shopping list from a recipe: paste the recipe text or attach
+a photo of it.
 
 %prep
-%setup -q
+%setup -q -n %{name}-%{version}
 
 %build
 
-%install
-rm -rf %{buildroot}
-mkdir -p %{buildroot}/usr/share/harbour-todoapp/qml
-mkdir -p %{buildroot}/usr/share/applications
-mkdir -p %{buildroot}/usr/share/icons/hicolor/86x86/apps
-mkdir -p %{buildroot}/usr/share/icons/hicolor/108x108/apps
-mkdir -p %{buildroot}/usr/share/icons/hicolor/128x128/apps
-mkdir -p %{buildroot}/usr/share/icons/hicolor/172x172/apps
+%qmake5
 
-install -m 644 qml/TodoMain.qml qml/FirstPage.qml qml/SecondPage.qml \
-    qml/MyButton.qml qml/PunktDialog.qml qml/TodoCover.qml \
-    %{buildroot}/usr/share/harbour-todoapp/qml/
-mv %{buildroot}/usr/share/harbour-todoapp/qml/TodoMain.qml %{buildroot}/usr/share/harbour-todoapp/qml/harbour-todoapp.qml
-install -m 644 icons/harbour-todoapp-86.png %{buildroot}/usr/share/harbour-todoapp/harbour-todoapp.png
-install -m 644 icons/harbour-todoapp-86.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/harbour-todoapp.png
-install -m 644 icons/harbour-todoapp-108.png %{buildroot}/usr/share/icons/hicolor/108x108/apps/harbour-todoapp.png
-install -m 644 icons/harbour-todoapp-128.png %{buildroot}/usr/share/icons/hicolor/128x128/apps/harbour-todoapp.png
-install -m 644 icons/harbour-todoapp-172.png %{buildroot}/usr/share/icons/hicolor/172x172/apps/harbour-todoapp.png
-install -m 644 harbour-todoapp.desktop %{buildroot}/usr/share/applications/harbour-todoapp.desktop
+%make_build
+
+%install
+%qmake5_install
+
+desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/applications %{buildroot}%{_datadir}/applications/*.desktop
 
 %files
 %defattr(-,root,root,-)
-/usr/share/harbour-todoapp/qml/harbour-todoapp.qml
-/usr/share/harbour-todoapp/qml/FirstPage.qml
-/usr/share/harbour-todoapp/qml/SecondPage.qml
-/usr/share/harbour-todoapp/qml/MyButton.qml
-/usr/share/harbour-todoapp/qml/PunktDialog.qml
-/usr/share/harbour-todoapp/qml/TodoCover.qml
-/usr/share/harbour-todoapp/harbour-todoapp.png
-/usr/share/icons/hicolor/86x86/apps/harbour-todoapp.png
-/usr/share/icons/hicolor/108x108/apps/harbour-todoapp.png
-/usr/share/icons/hicolor/128x128/apps/harbour-todoapp.png
-/usr/share/icons/hicolor/172x172/apps/harbour-todoapp.png
-/usr/share/applications/harbour-todoapp.desktop
+%{_datadir}/%{name}
+%{_datadir}/applications/%{name}.desktop
+%{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sat Dec 12 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-2
+- Recipe import: paste recipe text to auto-detect ingredients, or attach
+  a photo of the recipe, and build a shopping list.
 * Sun Nov 15 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-1
 - Harbour-ready release: sandboxed, sailfish-qml launcher, full icon set.
 * Sun Nov 15 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.1-2
