@@ -55,8 +55,8 @@ Page {
     Component {
         id: fotoPicker
         FilePickerPage {
-            contentType: ContentType.Image
-            onAccepted: page.fotoSti = selectedContentProperties.filePath
+            nameFilters: [ "*.png", "*.jpg", "*.jpeg" ]
+            onSelectedContentPropertiesChanged: page.fotoSti = selectedContentProperties.filePath
         }
     }
 
