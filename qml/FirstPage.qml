@@ -50,42 +50,58 @@ Page {
 
     Component.onCompleted: { setupDb(); hentLister() }
 
-    ListModel { id: lister }
-
-    Column {
-        id: topbar
-        anchors.top: parent.top
-        width: parent.width
-
-        PageHeader { title: "Mine lister" }
-
-        Row {
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            x: Theme.horizontalPageMargin
-            spacing: Theme.paddingMedium
-
-            TextField {
-                id: nyListeInput
-                width: parent.width - plusKnap.width - parent.spacing
-                placeholderText: "Ny liste..."
-                inputMethodHints: Qt.ImhNoPredictiveText
-                EnterKey.onClicked: tilfoejListe(text)
-            }
-
-            Button {
-                id: plusKnap
-                text: "+"
-                width: Theme.itemSizeSmall
-                onClicked: tilfoejListe(nyListeInput.text)
-            }
-        }
+    // Genindlæs listerne hver gang siden vises igen
+    // (så en nyoprettet indkøbsliste fra RecipePage kommer med)
+    onStatusChanged: {
+        if (status === PageStatus.Activating) hentLister()
     }
 
+    ListModel { id: lister }
+
     SilicaListView {
-        anchors.top: topbar.bottom
-        anchors.bottom: parent.bottom
-        width: parent.width
+        id: listeVisning
+        anchors.fill: parent
         model: lister
+
+        PullDownMenu {
+            MenuItem {
+                text: "Opskrift → indkøbsliste"
+                onClicked: pageStack.push(Qt.resolvedUrl("RecipePage.qml"))
+            }
+        }
+
+        header: Column {
+            id: topbar
+            width: listeVisning.width
+
+            PageHeader { title: "Mine lister" }
+
+            Row {
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                x: Theme.horizontalPageMargin
+                spacing: Theme.paddingMedium
+
+                TextField {
+                    id: nyListeInput
+                    width: parent.width - plusKnap.width - parent.spacing
+                    placeholderText: "Ny liste..."
+                    inputMethodHints: Qt.ImhNoPredictiveText
+                    EnterKey.onClicked: tilfoejListe(text)
+                }
+
+                Button {
+                    id: plusKnap
+                    text: "+"
+                    width: Theme.itemSizeSmall
+                    onClicked: tilfoejListe(nyListeInput.text)
+                }
+            }
+        }
+
+        ViewPlaceholder {
+            enabled: lister.count === 0
+            text: "Ingen lister endnu...\nTræk ned for at lave en indkøbsliste fra en opskrift"
+        }
 
         add: Transition {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 300 }
