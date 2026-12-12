@@ -44,7 +44,7 @@ jobs:
           cp todoapp.png stage/harbour-todoapp-${VERSION}/harbour-todoapp.png
           cp rpm/harbour-todoapp.spec rpmbuild/SPECS/
           tar -cjf rpmbuild/SOURCES/harbour-todoapp-${VERSION}.tar.bz2 -C stage harbour-todoapp-${VERSION}
-          rpmbuild -bb --define "_topdir ${PWD}/rpmbuild" \
+          rpmbuild -bb --nodeps --define "_topdir ${PWD}/rpmbuild" \
             --define "qmake5 qmake -qt=5" \
             --define "make_build make -j4" \
             --define "qmake5_install make INSTALL_ROOT=%{buildroot} install" \
