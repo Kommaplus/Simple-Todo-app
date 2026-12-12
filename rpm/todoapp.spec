@@ -1,6 +1,6 @@
 Name:           todoapp
 Version:        0.1
-Release:        2
+Release:        3
 BuildArch:      noarch
 Summary:        Simple todo app for Sailfish OS
 License:        MIT
