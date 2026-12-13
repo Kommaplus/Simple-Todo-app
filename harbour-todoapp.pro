@@ -1,12 +1,12 @@
-# Pure QML app for Sailfish OS.
-# TEMPLATE = aux means "nothing to compile, install only".
-# All install sets are defined explicitly so the project also builds
-# outside the Sailfish SDK (e.g. in GitHub CI with plain qmake/make).
+# Sailfish OS app with a C++ core (src/main.cpp) + QML UI.
+# CONFIG += sailfishapp compiles the binary, installs it to /usr/bin and
+# sets up SailfishApp deployment. This is the foundation for the upcoming
+# OCR integration (Trin 2-3).
 TARGET = harbour-todoapp
 
-TEMPLATE = aux
+CONFIG += sailfishapp
 
-CONFIG += sailfishapp_qml
+SOURCES += src/main.cpp
 
 qml.files = qml
 qml.path = /usr/share/$${TARGET}
