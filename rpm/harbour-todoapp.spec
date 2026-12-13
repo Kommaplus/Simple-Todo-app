@@ -1,13 +1,13 @@
 Name:           harbour-todoapp
 Version:        0.2
-Release:        4
+Release:        5
 BuildArch:      noarch
 Summary:        Simple todo app for Sailfish OS
 License:        MIT
 URL:            https://github.com/Kommaplus/Simple-Todo-app
 Source0:        %{name}-%{version}.tar.bz2
 Requires:       sailfishsilica-qt5 >= 0.10.9
-Requires:       libsailfishapp-launcher
+Requires:       libsailfishapp
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Qml)
