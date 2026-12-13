@@ -1,6 +1,6 @@
 Name:           harbour-todoapp
 Version:        0.2
-Release:        2
+Release:        4
 BuildArch:      noarch
 Summary:        Simple todo app for Sailfish OS
 License:        MIT
@@ -17,8 +17,8 @@ BuildRequires:  desktop-file-utils
 %description
 A simple and friendly todo app for Sailfish OS, built with pure QML and
 Sailfish Silica. Keeps lists of todos with deadlines in a local database.
-Can build a shopping list from a recipe: paste the recipe text or attach
-a photo of it.
+Can build a shopping list from a recipe: paste the recipe text, attach a
+photo of it, or take one directly with the camera.
 
 %prep
 %setup -q -n %{name}-%{version}
@@ -41,6 +41,12 @@ desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/application
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sun Dec 13 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-4
+- Camera page: whole-screen touch (tap to focus, press-and-hold for
+  3 s self-timer), version raised to make the RPM name unique.
+* Sun Dec 13 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-3
+- Take a photo of the recipe directly from the app with the camera
+  (new Camera permission in the desktop file).
 * Sat Dec 12 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-2
 - Recipe import: paste recipe text to auto-detect ingredients, or attach
   a photo of the recipe, and build a shopping list.
