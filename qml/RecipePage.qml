@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Sailfish.Pickers 1.0
+import QtMultimedia 5.0
 import QtQuick.LocalStorage 2.0
 import "recipeparser.js" as Parser
 
@@ -52,11 +53,140 @@ Page {
 
     ListModel { id: fundne }
 
+    // Vælg eksisterende billede fra galleriet/filsystemet
     Component {
         id: fotoPicker
         FilePickerPage {
             nameFilters: [ "*.png", "*.jpg", "*.jpeg" ]
             onSelectedContentPropertiesChanged: page.fotoSti = selectedContentProperties.filePath
+        }
+    }
+
+    // Tag et nyt billede direkte med kameraet
+    Component {
+        id: kameraPage
+        Page {
+            id: kameraSide
+
+            property int nedtaelling: 0
+
+            Component.onCompleted: console.log("KAMERA: side åbnet (v0.2-4)")
+
+            Camera {
+                id: kamera
+                captureMode: Camera.CaptureStillImage
+
+                // Kontinuerlig autofokus: kameraet justerer løbende,
+                // hvilket giver skarpere tekst på 35-50 cm afstand
+                focus {
+                    focusMode: CameraFocus.FocusContinuous
+                }
+
+                imageCapture {
+                    onImageSaved: {
+                        page.fotoSti = path
+                        pageStack.pop()
+                    }
+                }
+            }
+
+            VideoOutput {
+                id: kameraVisning
+                anchors.fill: parent
+                source: kamera
+            }
+
+            // Kort tryk = fokuser på punktet.
+            // Langt tryk = 3 sek. nedtælling og automatisk billede.
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    console.log("KAMERA: kort tryk")
+                    if (nedtaellingsTimer.running) {
+                        nedtaellingsTimer.stop()
+                        kameraSide.nedtaelling = 0
+                    } else {
+                        kamera.focus.focusPointMode = CameraFocus.FocusPointCustom
+                        kamera.focus.customFocusPoint = Qt.point(mouse.x / width, mouse.y / height)
+                    }
+                }
+                onPressAndHold: {
+                    console.log("KAMERA: langt tryk")
+                    kameraSide.nedtaelling = 3
+                    nedtaellingsTimer.start()
+                }
+            }
+
+            Timer {
+                id: nedtaellingsTimer
+                interval: 1000
+                repeat: true
+                onTriggered: {
+                    if (kameraSide.nedtaelling > 1) {
+                        kameraSide.nedtaelling--
+                    } else {
+                        stop()
+                        kameraSide.nedtaelling = 0
+                        kamera.imageCapture.capture()
+                    }
+                }
+            }
+
+            Label {
+                anchors.centerIn: parent
+                visible: kameraSide.nedtaelling > 0
+                text: kameraSide.nedtaelling
+                font.pixelSize: Theme.fontSizeHuge * 2
+                color: Theme.highlightColor
+            }
+
+            Label {
+                anchors.centerIn: parent
+                visible: kamera.availability !== Camera.Available
+                text: "Kameraet er ikke tilgængeligt"
+                color: Theme.secondaryColor
+            }
+
+            Row {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Theme.paddingLarge
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.paddingMedium
+
+                Button {
+                    text: "–"
+                    width: Theme.itemSizeSmall
+                    enabled: kamera.digitalZoom > 1.0
+                    onClicked: {
+                        kamera.digitalZoom = Math.max(1.0, kamera.digitalZoom - 1.0)
+                        zoomLabel.text = "Zoom " + kamera.digitalZoom.toFixed(1) + "x"
+                    }
+                }
+
+                Label {
+                    id: zoomLabel
+                    text: "Zoom 1.0x"
+                    color: Theme.primaryColor
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Button {
+                    text: "+"
+                    width: Theme.itemSizeSmall
+                    enabled: kamera.digitalZoom < kamera.maximumDigitalZoom
+                    onClicked: {
+                        kamera.digitalZoom = Math.min(kamera.maximumDigitalZoom, kamera.digitalZoom + 1.0)
+                        zoomLabel.text = "Zoom " + kamera.digitalZoom.toFixed(1) + "x"
+                    }
+                }
+
+                Button {
+                    preferredWidth: Theme.buttonWidthMedium
+                    text: "Fotografér"
+                    enabled: kamera.availability === Camera.Available
+                    onClicked: kamera.imageCapture.capture()
+                }
+            }
         }
     }
 
@@ -97,19 +227,96 @@ Page {
 
             ValueButton {
                 width: parent.width
+                label: "Tag billede med kamera"
+                value: "Åbn kamera"
+                onClicked: pageStack.push(kameraPage)
+            }
+
+            ValueButton {
+                width: parent.width
                 label: "Foto af opskrift"
                 value: fotoSti === "" ? "Intet valgt" : "Valgt"
                 onClicked: pageStack.push(fotoPicker)
             }
 
-            Image {
+            // Foto-visning med knib-zoom og rotation
+            Item {
+                id: fotoVisning
                 visible: page.fotoSti !== ""
-                source: page.fotoSti === "" ? "" : "file://" + page.fotoSti
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 x: Theme.horizontalPageMargin
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                cache: false
+                height: visible ? Math.min(width * 0.75, Theme.itemSizeExtraLarge * 5) : 0
+
+                property real billedeZoom: 1.0
+                property real billedeRotation: 0
+
+                onVisibleChanged: {
+                    billedeZoom = 1.0
+                    billedeRotation = 0
+                }
+
+                Image {
+                    id: selveFotoet
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: parent.height
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    cache: false
+                    source: page.fotoSti === "" ? "" : "file://" + page.fotoSti
+
+                    transform: [
+                        Rotation {
+                            origin.x: selveFotoet.width / 2
+                            origin.y: selveFotoet.height / 2
+                            angle: fotoVisning.billedeRotation
+                        },
+                        Scale {
+                            origin.x: selveFotoet.width / 2
+                            origin.y: selveFotoet.height / 2
+                            xScale: fotoVisning.billedeZoom
+                            yScale: fotoVisning.billedeZoom
+                        }
+                    ]
+                }
+
+                PinchArea {
+                    anchors.fill: parent
+                    property real zoomVedStart: 1.0
+
+                    onPinchStarted: zoomVedStart = fotoVisning.billedeZoom
+
+                    onPinchUpdated: {
+                        fotoVisning.billedeZoom = Math.max(1.0, Math.min(6.0, zoomVedStart * pinch.scale))
+                    }
+                }
+
+                Row {
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Theme.paddingSmall
+
+                    Button {
+                        text: "←"
+                        width: Theme.itemSizeSmall
+                        onClicked: fotoVisning.billedeRotation = fotoVisning.billedeRotation - 90
+                    }
+
+                    Button {
+                        text: "Nulstil"
+                        preferredWidth: Theme.buttonWidthSmall
+                        onClicked: {
+                            fotoVisning.billedeZoom = 1.0
+                            fotoVisning.billedeRotation = 0
+                        }
+                    }
+
+                    Button {
+                        text: "→"
+                        width: Theme.itemSizeSmall
+                        onClicked: fotoVisning.billedeRotation = fotoVisning.billedeRotation + 90
+                    }
+                }
             }
 
             Label {
