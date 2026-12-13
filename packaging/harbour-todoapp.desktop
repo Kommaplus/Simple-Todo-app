@@ -2,7 +2,7 @@
 Type=Application
 Name=Todo
 Comment=Simple todo app
-Exec=sailfish-qml harbour-todoapp
+Exec=harbour-todoapp
 Icon=harbour-todoapp
 X-Nemo-Application-Type=silica-qt5
 
