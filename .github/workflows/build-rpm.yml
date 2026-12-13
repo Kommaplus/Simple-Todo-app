@@ -62,5 +62,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v0.2 --title "Todo v0.2 (Opskrift → indkøbsliste)" --notes "Opskrift-import: indsæt tekst eller vedhæft foto og byg en indkøbsliste." harbour-todoapp-*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png \
-            || gh release upload v0.2 harbour-todoapp-*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png --clobber
+          TAG="v$(rpm -qp --queryformat '%{version}-%{release}' harbour-todoapp-*.rpm)"
+          echo "Releasing as $TAG"
+          gh release create "$TAG" --title "Todo $TAG (Kamera i appen)" --notes "Fotografér opskriften direkte i appen: kort tryk for fokus, langt tryk for 3 sek. selvudløser, digital zoom i kameramoden samt knib-zoom og 90°-rotation af fotoet." harbour-todoapp-*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png
