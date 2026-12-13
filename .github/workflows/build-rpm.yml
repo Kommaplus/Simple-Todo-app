@@ -15,8 +15,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y rpm rsync imagemagick fonts-dejavu-core qt5-qmake desktop-file-utils
+      - name: Install tools for store assets
+        run: sudo apt-get update && sudo apt-get install -y rpm imagemagick fonts-dejavu-core
 
       - name: Prepare store assets
         run: |
@@ -33,35 +33,27 @@ jobs:
           done
           ls -l store-*.png
 
-      - name: Stage sources and build RPM
+      - name: Stage project files for mb2
         run: |
-          VERSION=0.2
-          mkdir -p rpmbuild/BUILD rpmbuild/RPMS rpmbuild/SOURCES rpmbuild/SPECS rpmbuild/SRPMS
-          mkdir -p stage/harbour-todoapp-${VERSION}/qml
-          rsync -a --exclude='*.bak*' qml/ stage/harbour-todoapp-${VERSION}/qml/
-          cp harbour-todoapp.pro stage/harbour-todoapp-${VERSION}/
-          cp packaging/harbour-todoapp.desktop stage/harbour-todoapp-${VERSION}/
-          cp todoapp.png stage/harbour-todoapp-${VERSION}/harbour-todoapp.png
-          cp rpm/harbour-todoapp.spec rpmbuild/SPECS/
-          tar -cjf rpmbuild/SOURCES/harbour-todoapp-${VERSION}.tar.bz2 -C stage harbour-todoapp-${VERSION}
-          rpmbuild -bb --nodeps --define "_topdir ${PWD}/rpmbuild" \
-            --define "qmake5 qmake -qt=5" \
-            --define "make_build make -j4" \
-            --define "qmake5_install make INSTALL_ROOT=%{buildroot} install" \
-            rpmbuild/SPECS/harbour-todoapp.spec
-          cp rpmbuild/RPMS/noarch/*.rpm .
-          ls -l harbour-todoapp-*.rpm
+          cp packaging/harbour-todoapp.desktop harbour-todoapp.desktop
+          cp todoapp.png harbour-todoapp.png
+
+      - name: Build RPM (Sailfish Platform SDK in Docker, aarch64)
+        uses: CODeRUS/github-sfos-build@sfos5
+        with:
+          release: 5.1.0.11
+          arch: aarch64
 
       - name: Upload RPM as artifact
         uses: actions/upload-artifact@v4
         with:
           name: harbour-todoapp-rpm
-          path: harbour-todoapp-*.rpm
+          path: RPMS
 
       - name: Publish to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v$(rpm -qp --queryformat '%{version}-%{release}' harbour-todoapp-*.rpm)"
+          TAG="v$(rpm -qp --queryformat '%{version}-%{release}' RPMS/*.rpm)"
           echo "Releasing as $TAG"
-          gh release create "$TAG" --title "Todo $TAG (Kamera i appen)" --notes "Fotografér opskriften direkte i appen: kort tryk for fokus, langt tryk for 3 sek. selvudløser, digital zoom i kameramoden samt knib-zoom og 90°-rotation af fotoet." harbour-todoapp-*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png
+          gh release create "$TAG" --title "Todo $TAG" --notes "Opbygget automatisk af CI. Ændringer: se changelog i rpm/harbour-todoapp.spec." RPMS/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png
