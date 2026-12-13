@@ -1,7 +1,6 @@
 Name:           harbour-todoapp
 Version:        0.2
 Release:        5
-BuildArch:      noarch
 Summary:        Simple todo app for Sailfish OS
 License:        MIT
 URL:            https://github.com/Kommaplus/Simple-Todo-app
@@ -15,10 +14,10 @@ BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  desktop-file-utils
 
 %description
-A simple and friendly todo app for Sailfish OS, built with pure QML and
+A simple and friendly todo app for Sailfish OS, built with Qt and
 Sailfish Silica. Keeps lists of todos with deadlines in a local database.
-Can build a shopping list from a recipe: paste the recipe text, attach a
-photo of it, or take one directly with the camera.
+Can build a shopping list from a recipe: paste the recipe text or attach
+a photo of it.
 
 %prep
 %setup -q -n %{name}-%{version}
@@ -36,11 +35,15 @@ desktop-file-install --delete-original --dir %{buildroot}%{_datadir}/application
 
 %files
 %defattr(-,root,root,-)
+%{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sun Dec 13 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-5
+- Convert the app to a C++ core (src/main.cpp + sailfishapp template) with
+  the same QML UI. Foundation for the upcoming built-in OCR.
 * Sun Dec 13 2026 Peter Laustsen <Kommaplus@users.noreply.github.com> - 0.2-4
 - Camera page: whole-screen touch (tap to focus, press-and-hold for
   3 s self-timer), version raised to make the RPM name unique.
