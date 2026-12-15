@@ -14,6 +14,37 @@ Page {
         return LocalStorage.openDatabaseSync("todo8", "1.0", "Lister", 10000)
     }
 
+    // Gemmer og henter appens indstillinger (her: OCR.space API-nøgle).
+    // Bemærk: kun ASCII-navne, QMLs JS-motor accepterer ikke æøå i
+    // parameternavne og SQL-kolonner.
+    function gemIndstilling(noegle, vaerdi) {
+        var db = aabenDb()
+        db.transaction(function (tx) {
+            tx.executeSql("CREATE TABLE IF NOT EXISTS indstillinger (noegle TEXT PRIMARY KEY, vaerdi TEXT)")
+            tx.executeSql("INSERT OR REPLACE INTO indstillinger (noegle, vaerdi) VALUES (?, ?)", [noegle, vaerdi])
+        })
+    }
+
+    function hentIndstilling(noegle) {
+        var ud = ""
+        var db = aabenDb()
+        db.transaction(function (tx) {
+            tx.executeSql("CREATE TABLE IF NOT EXISTS indstillinger (noegle TEXT PRIMARY KEY, vaerdi TEXT)")
+            var r = tx.executeSql("SELECT vaerdi FROM indstillinger WHERE noegle = ?", [noegle])
+            if (r.rows.length > 0) ud = r.rows.item(0).vaerdi
+        })
+        return ud
+    }
+
+    Component.onCompleted: {
+        // Hent gemt API-nøgle; fejl her må aldrig forhindre siden i at loade.
+        try {
+            apiKeyFelt.text = hentIndstilling("ocrspace_key")
+        } catch (err) {
+            console.log("Indstillinger kunne ikke læses: " + err)
+        }
+    }
+
     function findIngredienser() {
         fundne.clear()
         var liste = Parser.parseIngredienser(opskriftTekst.text)
@@ -52,6 +83,31 @@ Page {
     }
 
     ListModel { id: fundne }
+
+    // Tekst fra foto: fylder opskriftstekst-feltet, hvorefter
+    // "Find ingredienser" parser den som en indsat tekst.
+    // Er feltet allerede fyldt, lægges den nye tekst sidst, så man
+    // kan skanne en hel opskriftsside i flere fotos ("Skan mere").
+    Connections {
+        target: Ocr
+        onOcrFinished: {
+            var ren = text.replace(/\r/g, "").trim()
+            if (ren.length === 0) {
+                ocrStatus.text = "Fandt ingen tekst i billedet"
+            } else {
+                var adv = Ocr.blurry ? " — OBS: fotoet ser uskarpt ud, et skarpere foto giver bedre resultat" : ""
+                if (opskriftTekst.text.length === 0) {
+                    opskriftTekst.text = ren
+                    ocrStatus.text = "Tekst læst fra foto — tjek den lige igennem" + adv
+                } else {
+                    opskriftTekst.text = opskriftTekst.text + "\n" + ren
+                    ocrStatus.text = "Teksten er lagt til sidst — tjek den lige igennem (ryd feltet for at starte forfra)" + adv
+                }
+                fundne.clear()
+            }
+        }
+        onOcrFailed: ocrStatus.text = errorMessage
+    }
 
     // Vælg eksisterende billede fra galleriet/filsystemet
     Component {
@@ -317,6 +373,51 @@ Page {
                         onClicked: fotoVisning.billedeRotation = fotoVisning.billedeRotation + 90
                     }
                 }
+            }
+
+            Button {
+                text: Ocr.busy ? "Læser teksten..." : "Læs tekst fra foto (offline)"
+                enabled: page.fotoSti !== "" && !Ocr.busy
+                preferredWidth: Theme.buttonWidthMedium
+                anchors.horizontalCenter: parent.horizontalCenter
+                onClicked: {
+                    ocrStatus.text = "Kører Tesseract..."
+                    Ocr.ocrImage(page.fotoSti, "dan")
+                }
+            }
+
+            Button {
+                text: "Skan online (bedste kvalitet)"
+                enabled: page.fotoSti !== "" && !Ocr.busy && apiKeyFelt.text.length > 0
+                preferredWidth: Theme.buttonWidthMedium
+                anchors.horizontalCenter: parent.horizontalCenter
+                onClicked: {
+                    ocrStatus.text = "Sender foto til OCR.space..."
+                    Ocr.ocrImageCloud(page.fotoSti, apiKeyFelt.text)
+                }
+            }
+
+            TextField {
+                id: apiKeyFelt
+                width: parent.width
+                placeholderText: "Gratis nøgle fra ocr.space/ocrapi"
+                label: "OCR.space API-nøgle (til online-scanning)"
+                inputMethodHints: Qt.ImhNoPredictiveText
+                // Gem løbende, så nøglen aldrig går tabt (Silicas TextField
+                // har ikke noget editingFinished-signal at binde sig til).
+                onTextChanged: gemIndstilling("ocrspace_key", text)
+            }
+
+            Label {
+                id: ocrStatus
+                visible: text !== ""
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                x: Theme.horizontalPageMargin
+                text: ""
+                color: Theme.secondaryHighlightColor
+                font.pixelSize: Theme.fontSizeSmall
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
 
             Label {
