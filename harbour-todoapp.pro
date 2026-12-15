@@ -6,7 +6,11 @@ TARGET = harbour-todoapp
 
 CONFIG += sailfishapp
 
-SOURCES += src/main.cpp
+QT += concurrent network
+SOURCES += src/main.cpp \
+    src/ocrhandler.cpp
+
+HEADERS += src/ocrhandler.h
 
 qml.files = qml
 qml.path = /usr/share/$${TARGET}
