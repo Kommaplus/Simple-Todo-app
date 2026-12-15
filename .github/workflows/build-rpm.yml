@@ -15,11 +15,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install tools for store assets
-        run: sudo apt-get update && sudo apt-get install -y rpm imagemagick fonts-dejavu-core
+      # Aegte Sailfish-byg: mb2 i dockeriseret Platform SDK kryds-kompilerer
+      # C++-koden til aarch64 med sailfishapp + Silica. Erstatter den gamle
+      # plain-Ubuntu rpmbuild, der ikke kunne bygge C++-appen.
+      - name: Build RPM (Sailfish Platform SDK, aarch64)
+        id: sailfishbuild
+        uses: R1tschY/sailfish-build-rpm@v1
+        with:
+          arch: 'aarch64'
+          release: '4.5.0.16'
+          fix-version: false
+          output-dir: './RPMS'
+
+      - name: List built packages
+        run: ls -l RPMS/
 
       - name: Prepare store assets
         run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
           convert todoapp.png -resize 172x172! store-icon-172.png
           convert todoapp.png -resize 512x512! store-icon-512.png
           BG=$(convert todoapp.png -resize 1x1! -format '%[pixel:p{0,0}]' info:)
@@ -27,33 +40,20 @@ jobs:
             \( todoapp.png -resize 300x300! \) -gravity north -geometry +0+30 -composite \
             -font DejaVu-Sans -pointsize 80 -fill white -gravity south -annotate +0+20 'Todo' \
             store-cover.png
-          for f in *.png; do
-            case "$f" in todoapp.png|store-icon-172.png|store-icon-512.png|store-cover.png) continue;; esac
+          for f in Screenshot_*.png; do
             convert "$f" -resize 1080x1920^ -gravity center -extent 1080x1920 "store-screenshot-$f"
           done
           ls -l store-*.png
-
-      - name: Stage project files for mb2
-        run: |
-          cp packaging/harbour-todoapp.desktop harbour-todoapp.desktop
-          cp todoapp.png harbour-todoapp.png
-
-      - name: Build RPM (Sailfish Platform SDK in Docker, aarch64)
-        uses: CODeRUS/github-sfos-build@sfos5
-        with:
-          release: 5.1.0.11
-          arch: aarch64
 
       - name: Upload RPM as artifact
         uses: actions/upload-artifact@v4
         with:
           name: harbour-todoapp-rpm
-          path: RPMS
+          path: RPMS/
 
       - name: Publish to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v$(rpm -qp --queryformat '%{version}-%{release}' RPMS/*.rpm)"
-          echo "Releasing as $TAG"
-          gh release create "$TAG" --title "Todo $TAG" --notes "Opbygget automatisk af CI. Ændringer: se changelog i rpm/harbour-todoapp.spec." RPMS/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png
+          gh release create v0.3 --title "Todo v0.3 (recipe scanner with online OCR)" --notes "Opskriftsscanner: foto til OCR (offline Tesseract + online OCR.space) til parser til indkoebsliste. Aegte C++-byg fra Sailfish SDK." RPMS/aarch64/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png \
+            || gh release upload v0.3 RPMS/aarch64/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png --clobber
