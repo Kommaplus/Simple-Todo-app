@@ -1,5 +1,6 @@
 #include <QtQuick>
 #include <sailfishapp.h>
+#include "ocrhandler.h"
 
 int main(int argc, char *argv[])
 {
@@ -12,9 +13,13 @@ int main(int argc, char *argv[])
     app->setOrganizationName(QStringLiteral("io.github.kommaplus"));
     app->setApplicationName(QStringLiteral("TodoApp"));
 
+    // OCR bridge for RecipePage.qml ("Ocr.ocrImage(...)")
+    OcrHandler *ocr = new OcrHandler(app.data());
+
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     QObject::connect(view->engine(), &QQmlEngine::quit,
                      app.data(), &QGuiApplication::quit);
+    view->rootContext()->setContextProperty(QStringLiteral("Ocr"), ocr);
     view->setSource(SailfishApp::pathTo(QStringLiteral("qml/harbour-todoapp.qml")));
     view->show();
     return app->exec();
