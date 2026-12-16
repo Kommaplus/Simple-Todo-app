@@ -16,18 +16,22 @@ jobs:
         uses: actions/checkout@v4
 
       # Aegte Sailfish-byg: mb2 i CODeRUS dockeriseret Platform SDK
-      # kryds-kompilerer C++-koden til aarch64 (target SailfishOS-4.6.0.13,
-      # bruger mersdk, workdir /home/mersdk). mb2 pakker selv kilderne
-      # til Source0-tarball og laegger RPM'en i RPMS/aarch64/.
+      # kryds-kompilerer C++-koden til aarch64. Target-navnet findes
+      # dynamisk med sdk-assistant list, saa workflowet ikke aenger
+      # afhaenger af en bestemt SFOS-version i image-tagget.
       - name: Build RPM (Sailfish Platform SDK, aarch64)
         run: |
-          # Runner-workspacet tilhoerer runner-brugeren; aabn det for
-          # container-brugeren mersdk, ellers kan mb2 ikke skrive .mb2/.
           sudo chmod -R a+rwX "$PWD"
+          TARGET=$(docker run --rm coderus/sailfishos-platform-sdk-aarch64:latest \
+                    bash -c "sdk-assistant list" | grep -o 'SailfishOS-[0-9.]*-aarch64' | head -1)
+          echo "Bygger mod target: $TARGET"
+          if [ -z "$TARGET" ]; then
+            echo "Ingen aarch64-target fundet:"; docker run --rm coderus/sailfishos-platform-sdk-aarch64:latest bash -c "sdk-assistant list"; exit 1
+          fi
           docker run --rm --privileged \
             -v "$PWD":/home/mersdk/project -w /home/mersdk/project \
             coderus/sailfishos-platform-sdk-aarch64:latest \
-            bash -c "mb2 -t SailfishOS-4.6.0.13-aarch64 build"
+            bash -c "mb2 -t $TARGET build"
           sudo chown -R $(id -u):$(id -g) . || true
           ls -l RPMS/aarch64/
 
