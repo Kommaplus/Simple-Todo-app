@@ -21,11 +21,14 @@ jobs:
       # til Source0-tarball og laegger RPM'en i RPMS/aarch64/.
       - name: Build RPM (Sailfish Platform SDK, aarch64)
         run: |
+          # Runner-workspacet tilhoerer runner-brugeren; aabn det for
+          # container-brugeren mersdk, ellers kan mb2 ikke skrive .mb2/.
+          sudo chmod -R a+rwX "$PWD"
           docker run --rm --privileged \
             -v "$PWD":/home/mersdk/project -w /home/mersdk/project \
             coderus/sailfishos-platform-sdk-aarch64:latest \
             bash -c "mb2 -t SailfishOS-4.6.0.13-aarch64 build"
-          sudo chown -R $(id -u):$(id -g) RPMS || true
+          sudo chown -R $(id -u):$(id -g) . || true
           ls -l RPMS/aarch64/
 
       - name: Prepare store assets
