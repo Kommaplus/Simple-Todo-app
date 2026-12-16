@@ -33,7 +33,7 @@ jobs:
             coderus/sailfishos-platform-sdk-aarch64:latest \
             bash -c "mb2 -t $TARGET build"
           sudo chown -R $(id -u):$(id -g) . || true
-          ls -l RPMS/aarch64/
+          ls -l RPMS/
 
       - name: Prepare store assets
         run: |
@@ -60,5 +60,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v0.3 --title "Todo v0.3 (recipe scanner with online OCR)" --notes "Opskriftsscanner: foto til OCR (offline Tesseract + online OCR.space) til parser til indkoebsliste. Aegte C++-byg fra Sailfish SDK." RPMS/aarch64/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png \
-            || gh release upload v0.3 RPMS/aarch64/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png --clobber
+          gh release create v0.3 --title "Todo v0.3 (recipe scanner with online OCR)" --notes "Opskriftsscanner: foto til OCR (offline Tesseract + online OCR.space) til parser til indkoebsliste. Aegte C++-byg fra Sailfish SDK." RPMS/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png \
+            || gh release upload v0.3 RPMS/*.rpm store-icon-172.png store-icon-512.png store-cover.png store-screenshot-*.png --clobber
